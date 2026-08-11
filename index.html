@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>말하기 파닉스 챌린지 🗣️</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #1A202C;
+            color: #FFF;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        .game-box {
+            background-color: #2D3748;
+            padding: 25px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            margin-top: 20px;
+        }
+
+        h1 {
+            color: #F6AD55;
+            margin: 0 0 5px 0;
+            font-size: 1.8rem;
+        }
+
+        .status {
+            background-color: #4A5568;
+            padding: 10px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* 대형 그림판 */
+        .hint-box {
+            background-color: #1A202C;
+            border: 3px dashed #4FD1C5;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .hint-emoji {
+            font-size: 6.5rem;
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        /* 마이크 버튼 영역 */
+        .mic-section {
+            margin-bottom: 20px;
+        }
+
+        .mic-btn {
+            background-color: #E53E3E;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            font-size: 2.5rem;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #9B2C2C;
+            transition: all 0.1s ease;
+        }
+
+        .mic-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #9B2C2C;
+        }
+
+        /* 음성인식 중 애니메이션 효과 */
+        .mic-btn.recording {
+            background-color: #38A169;
+            box-shadow: 0 6px 0 #22543D;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 15px #48BB78; }
+            100% { transform: scale(1); }
+        }
+
+        .mic-status {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #CBD5E0;
+            font-size: 1.1rem;
+        }
+
+        /* 텍스트 해설창 */
+        .explain-panel {
+            background-color: #EDF2F7;
+            color: #2D3748;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            text-align: left;
+            border-left: 6px solid #4A5568;
+            min-height: 80px;
+            word-break: keep-all;
+        }
+
+        .next-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background-color: #3182CE;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-box">
+        <h1>Phonics Speaking Test</h1>
+        <p style="color: #A0AEC0; margin: 0 0 15px 0; font-size: 0.9rem;">그림을 보고 마이크 단추를 눌러 영어로 말해보세요!</p>
+        
+        <div class="status">
+            <div>문제: <span id="stage-num">1</span> / 10</div>
+            <div>점수: <span id="score-num">0</span>점</div>
+        </div>
+
+        <div class="hint-box">
+            <div class="hint-emoji" id="text-emoji">🍎</div>
+        </div>
+
+        <!-- 음성 인식 컨트롤 구역 -->
+        <div class="mic-section">
+            <button class="mic-btn" id="btn-mic">🎤</button>
+            <div class="mic-status" id="text-mic-status">버튼을 누르고 말하세요</div>
+        </div>
+
+        <div class="explain-panel" id="explain-box">
+            마이크 버튼을 누른 뒤 권한 팝업이 뜨면 [허용]을 누르고 단어를 큰소리로 발음하세요.
+        </div>
+
+        <button class="next-btn" id="btn-next" style="display: none;">다음 문제 풀기 ➡️</button>
+    </div>
+
+    <script>
+        // 릴리쌤 영상 기반 데이터 세트
+        const quizList = [
+            { word: "apple", emoji: "🍎", exp: "A는 입을 크게 벌리고 [애] 소리로 출발해요!" },
+            { word: "cat", emoji: "🐱", exp: "C는 목 깊은 곳에서 [크] 소리가 튀어나와요!" },
+            { word: "dog", emoji: "🐶", exp: "D는 윗니 뒤 잇몸을 치며 [드] 소리를 냅니다!" },
+            { word: "fish", emoji: "🐟", exp: "F는 아랫입술을 살짝 물고 바람을 빼며 [프]!" },
+            { word: "gorilla", emoji: "🦍", exp: "G는 목구멍 안쪽을 무겁게 울려 [그]!" },
+            { word: "lion", emoji: "🦁", exp: "L은 혀를 천장에 붙였다 떼며 [을~르]!" },
+            { word: "mouse", emoji: "🐭", exp: "M은 입술을 닫았다 열며 코를 울려 [음-머]!" },
+            { word: "pig", emoji: "🐷", exp: "P는 숨을 강하게 펑 터트리며 [프]!" },
+            { word: "tiger", emoji: "🐯", exp: "T는 혀끝을 강하게 튕기며 [트]!" },
+            { word: "zebra", emoji: "🦓", exp: "Z는 이 사이로 진동을 파르르 주며 [즈~]!" }
+        ];
+
+        let shuffleList = [];
+        let idx = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        const textStage = document.getElementById('stage-num');
+        const textScore = document.getElementById('score-num');
+        const textEmoji = document.getElementById('text-emoji');
+        const btnMic = document.getElementById('btn-mic');
+        const textMicStatus = document.getElementById('text-mic-status');
+        const explainBox = document.getElementById('explain-box');
+        const btnNext = document.getElementById('btn-next');
+
+        // 웹 브라우저 AI 음성인식 엔진 세팅
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US'; // 영어 인식 설정
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+        } else {
+            alert("이 브라우저는 음성인식을 지원하지 않습니다. 구글 크롬(Chrome) 브라우저를 사용해 주세요.");
+        }
+
+        function initGame() {
+            shuffleList = [...quizList].sort(() => Math.random() - 0.5);
+            idx = 0;
+            score = 0;
+            textScore.innerText = score;
+            loadQuiz();
+        }
+
+        function loadQuiz() {
+            if (idx >= shuffleList.length) {
+                alert(`🎉 말하기 테스트 완료!\n최종 점수: ${score}점 / 100점`);
+                initGame();
+                return;
+            }
+
+            isAnswered = false;
+            textStage.innerText = (idx + 1);
+            textEmoji.innerText = shuffleList[idx].emoji;
+
+            explainBox.style.backgroundColor = "#EDF2F7";
+            explainBox.style.borderLeftColor = "#4A5568";
+            explainBox.innerHTML = "그림을 영어로 소리 내어 말해볼까요? 마이크 버튼을 누르고 시작하세요.";
+            
+            textMicStatus.innerText = "버튼을 누르고 말하세요";
+            textMicStatus.style.color = "#CBD5E0";
+            btnMic.classList.remove('recording');
+            btnNext.style.display = "none";
+        }
+
+        // 마이크 작동 클릭 이벤트
+        btnMic.onclick = function() {
+            if (!recognition || isAnswered) return;
+
+            try {
+                recognition.start();
+                btnMic.classList.add('recording');
+                textMicStatus.innerText = "🎤 듣고 있어요... 말씀하세요!";
+                textMicStatus.style.color = "#48BB78";
+            } catch (e) {
+                console.log("이미 녹음기 가동 중");
+            }
+        };
+
+        // 학생들이 말을 끝마쳤을 때 실행되는 엔진 시스템
+        if (recognition) {
+            recognition.onresult = function(event) {
+                btnMic.classList.remove('recording');
+                const speechResult = event.results[0][0].transcript.toLowerCase().trim();
+                const targetWord = shuffleList[idx].word.toLowerCase();
+
+                isAnswered = true;
+
+                // 음성인식 결과가 정답 단어와 일치하는지 비교 판정
+                if (speechResult === targetWord || speechResult.includes(targetWord)) {
+                    score += 10;
+                    textScore.innerText = score;
+                    
+                    textMicStatus.innerText = `인식된 발음: "${speechResult.toUpperCase()}"`;
+                    textMicStatus.style.color = "#48BB78";
+                    
+                    explainBox.style.backgroundColor = "#C6F6D5";
+                    explainBox.style.borderLeftColor = "#48BB78";
+                    explainBox.innerHTML = `<span style='color:#2F855A; font-size:1.2rem;'>⭕ 퍼펙트! 발음 성공!</span><br>정답: <b>${targetWord.toUpperCase()}</b><br>${shuffleList[idx].exp}`;
+                } else {
+                    textMicStatus.innerText = `인식된 발음: "${speechResult.toUpperCase()}"`;
+                    textMicStatus.style.color = "#E53E3E";
+                    
+                    explainBox.style.backgroundColor = "#FED7D7";
+                    explainBox.style.borderLeftColor = "#F56565";
+                    explainBox.innerHTML = `<span style='color:#9B2C2C; font-size:1.2rem;'>❌ 조금 더 크게 다시 발음해 볼까요?</span><br>정답 단어: <b>${targetWord.toUpperCase()}</b><br>${shuffleList[idx].exp}`;
+                }
+
+                btnNext.style.display = "block";
+            };
+
+            // 음성 입력 에러 예외처리
+            recognition.onerror = function(event) {
+                btnMic.classList.remove('recording');
+                textMicStatus.innerText = "⚠️ 발음이 잘 안 들렸어요. 다시 시도해 주세요.";
+                textMicStatus.style.color = "#F6AD55";
+            };
+
+            // 음성이 끊겼을 때 처리
+            recognition.onspeechend = function() {
+                recognition.stop();
+                btnMic.classList.remove('recording');
+            };
+        }
+
+        btnNext.onclick = function() {
+            idx++;
+            loadQuiz();
+        };
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
